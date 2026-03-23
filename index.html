@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero de Investigación</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg:        #090e13;
+    --bg2:       #0d1520;
+    --bg3:       #111c2a;
+    --border:    #1a2e42;
+    --border2:   #1f3a52;
+    --cyan:      #4fc3d4;
+    --cyan-dim:  #2a7a8a;
+    --cyan-glow: rgba(79,195,212,0.15);
+    --green:     #3ddc84;
+    --green-dim: #1e6b42;
+    --red:       #e05252;
+    --red-dim:   #6b2222;
+    --yellow:    #e8c840;
+    --text:      #b0c4d4;
+    --text-dim:  #4a6070;
+    --text-muted:#1e2e3a;
+  }
+
+  /* ── SCROLLBAR GLOBAL ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 0; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--cyan-dim); }
+  ::-webkit-scrollbar-corner { background: var(--bg); }
+  * { scrollbar-width: thin; scrollbar-color: var(--border2) var(--bg); }
+
+  body {
+    background: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    user-select: none;
+    color: var(--text);
+  }
+
+  /* ── TOP STATUS BAR ── */
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 22px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 16px;
+    z-index: 2000;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--cyan-dim);
+  }
+  .blink { animation: blink 1.2s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .status-ok { color: var(--green); }
+  #topbar .right { margin-left: auto; color: var(--text-dim); }
+
+  /* ── TOOLBAR ── */
+  #toolbar {
+    position: fixed;
+    top: 22px; left: 0; right: 0;
+    height: 52px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border2);
+    display: flex; align-items: center;
+    padding: 0 16px; gap: 6px;
+    z-index: 1000;
+  }
+  #toolbar h1 {
+    font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    color: var(--cyan); font-size: 15px; letter-spacing: 4px;
+    text-transform: uppercase; margin-right: 10px;
+    text-shadow: 0 0 14px rgba(79,195,212,0.35);
+  }
+  #toolbar h1 span { color: var(--text-dim); font-weight: 400; }
+
+  .sep { width: 1px; height: 28px; background: var(--border2); margin: 0 4px; }
+
+  .tool-btn {
+    background: transparent; border: 1px solid var(--border2);
+    color: var(--text); padding: 5px 12px; border-radius: 2px;
+    cursor: pointer; font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .tool-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); }
+  .tool-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .tool-btn.danger { border-color: var(--red-dim); color: var(--red-dim); }
+  .tool-btn.danger:hover { border-color: var(--red); color: var(--red); background: rgba(224,82,82,0.08); }
+  .tool-btn.active-mode { border-color: var(--yellow) !important; color: var(--yellow) !important; background: rgba(232,200,64,0.08) !important; }
+  .tool-btn.save-btn { border-color: var(--cyan-dim); color: var(--cyan); }
+  .tool-btn.save-btn:hover { border-color: var(--cyan); background: var(--cyan-glow); }
+
+  .tc-label { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+  .tc-opt {
+    width: 14px; height: 14px; border-radius: 50%;
+    cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+  }
+  .tc-opt:hover { transform: scale(1.3); }
+  .tc-opt.active { border-color: #fff; box-shadow: 0 0 6px currentColor; }
+  .tc-red   { background: var(--red); }
+  .tc-cyan  { background: var(--cyan); }
+  .tc-green { background: var(--green); }
+
+  #mode-label {
+    margin-left: auto; font-size: 10px; color: var(--text-dim);
+    letter-spacing: 2px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  #mode-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #mode-dot.active { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); animation: none; }
+  #mode-dot.delete-active { background: var(--red); box-shadow: 0 0 8px var(--red); animation: none; }
+  #mode-indicator { color: var(--text); }
+
+  /* ── BOARD ── */
+  #board {
+    position: absolute;
+    top: 74px; left: 0; right: 0; bottom: 0;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(79,195,212,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,195,212,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    overflow: hidden; cursor: default;
+  }
+  #board::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+    pointer-events: none; z-index: 0;
+  }
+
+  #thread-canvas, #temp-line {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  #thread-canvas { z-index: 5; }
+  #temp-line     { z-index: 6; }
+
+  /* ── CARDS ── */
+  .card {
+    position: absolute; z-index: 10; cursor: grab;
+    transition: box-shadow 0.15s;
+    min-width: 160px; min-height: 100px;
+  }
+  .card:active { cursor: grabbing; z-index: 50; }
+
+  /* NOTE */
+  .note-card {
+    width: 200px; min-height: 120px;
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-top: 2px solid var(--cyan-dim);
+    padding: 26px 12px 18px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6), 0 0 0 1px rgba(79,195,212,0.04);
+    overflow: hidden;
+  }
+  .note-card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.8), 0 0 14px rgba(79,195,212,0.07); }
+  .note-card.pin-red   { border-top-color: var(--red); }
+  .note-card.pin-blue  { border-top-color: var(--cyan); }
+  .note-card.pin-green { border-top-color: var(--green); }
+
+  .card-tag {
+    position: absolute; top: 8px; left: 10px;
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim);
+  }
+  .note-card.pin-red   .card-tag { color: var(--red); }
+  .note-card.pin-blue  .card-tag { color: var(--cyan); }
+  .note-card.pin-green .card-tag { color: var(--green); }
+
+  .note-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px; color: var(--text); line-height: 1.6;
+    width: 100%; height: 100%;
+    background: transparent; border: none; outline: none;
+    resize: none; cursor: text; overflow-y: auto;
+  }
+
+  /* IMAGE */
+  .image-card {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-top: 2px solid var(--cyan-dim);
+    padding: 26px 8px 18px; min-width: 160px; max-width: 300px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6); overflow: hidden;
+  }
+  .image-card:hover { border-color: var(--cyan-dim); }
+  .image-card .card-tag { color: var(--cyan-dim); }
+  .image-card img {
+    display: block; width: 100%; max-height: 200px;
+    object-fit: cover; border: 1px solid var(--border2);
+    filter: brightness(0.9) contrast(1.05);
+  }
+  .img-caption {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dim);
+    margin-top: 6px; background: transparent; border: none;
+    border-bottom: 1px solid var(--border); outline: none;
+    width: 100%; cursor: text; padding-bottom: 2px;
+  }
+  .img-caption:focus { border-bottom-color: var(--cyan-dim); color: var(--text); }
+
+  /* ── CARD CONTROLS (top bar) ── */
+  .card-controls {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 24px; display: flex; align-items: center;
+    padding: 0 6px; gap: 4px;
+    cursor: grab;
+  }
+  .card-controls:active { cursor: grabbing; }
+
+  /* delete btn */
+  .delete-btn {
+    margin-left: auto;
+    font-size: 10px; color: var(--text-muted);
+    cursor: pointer; line-height: 1; z-index: 3;
+    transition: color 0.15s; background: none; border: none;
+    font-family: 'Share Tech Mono', monospace; padding: 0 2px;
+  }
+  .delete-btn:hover { color: var(--red); }
+
+  /* ── RESIZE HANDLE ── */
+  .resize-handle {
+    position: absolute; bottom: 0; right: 0;
+    width: 14px; height: 14px;
+    cursor: se-resize; z-index: 4;
+    display: flex; align-items: flex-end; justify-content: flex-end;
+    padding: 2px;
+  }
+  .resize-handle::after {
+    content: '';
+    display: block; width: 8px; height: 8px;
+    background:
+      linear-gradient(135deg,
+        transparent 0%, transparent 30%,
+        var(--border2) 30%, var(--border2) 40%,
+        transparent 40%, transparent 60%,
+        var(--border2) 60%, var(--border2) 70%,
+        transparent 70%
+      );
+    opacity: 0.6; transition: opacity 0.15s;
+  }
+  .card:hover .resize-handle::after { opacity: 1; }
+
+  /* ANCHOR */
+  .anchor {
+    position: absolute; bottom: -5px; left: 50%;
+    transform: translateX(-50%);
+    width: 8px; height: 8px;
+    background: var(--cyan-dim); border-radius: 50%;
+    border: 1px solid var(--bg); cursor: crosshair; z-index: 3;
+    opacity: 0; transition: opacity 0.15s;
+    box-shadow: 0 0 6px var(--cyan);
+  }
+  .card:hover .anchor { opacity: 1; }
+
+  body.thread-mode .card  { cursor: crosshair; }
+  body.thread-mode #board { cursor: crosshair; }
+
+  /* delete thread mode */
+  body.delete-thread-mode #thread-canvas { pointer-events: all; }
+  body.delete-thread-mode #board { cursor: crosshair; }
+
+  /* ── MODAL ── */
+  #modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75); z-index: 3000;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+  #modal-overlay.active { display: flex; }
+  #modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-top: 2px solid var(--cyan); padding: 24px; min-width: 340px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.8), 0 0 30px rgba(79,195,212,0.05);
+  }
+  #modal h2 {
+    font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    color: var(--cyan); margin-bottom: 16px;
+    letter-spacing: 3px; font-size: 14px; text-transform: uppercase;
+  }
+  #modal textarea {
+    width: 100%; height: 100px; background: var(--bg);
+    border: 1px solid var(--border2); color: var(--text);
+    font-family: 'Share Tech Mono', monospace; font-size: 13px;
+    padding: 10px; resize: none; outline: none; margin-bottom: 14px;
+    transition: border-color 0.15s;
+  }
+  #modal textarea:focus { border-color: var(--cyan-dim); }
+
+  .pin-select { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+  .pin-select .label { color: var(--text-dim); font-size: 10px; letter-spacing: 2px; margin-right: 4px; }
+  .pin-opt {
+    width: 18px; height: 18px; border-radius: 2px; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.15s;
+  }
+  .pin-opt:hover { transform: scale(1.1); }
+  .pin-opt.active { border-color: #fff; }
+  .pin-opt.red   { background: var(--red); }
+  .pin-opt.blue  { background: var(--cyan); }
+  .pin-opt.green { background: var(--green); }
+
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+  .modal-btn {
+    padding: 6px 18px; border-radius: 2px; cursor: pointer;
+    font-family: 'Share Tech Mono', monospace; font-size: 11px;
+    letter-spacing: 2px; text-transform: uppercase; border: 1px solid; transition: all 0.15s;
+  }
+  .modal-btn.confirm { background: transparent; border-color: var(--cyan); color: var(--cyan); }
+  .modal-btn.confirm:hover { background: var(--cyan); color: var(--bg); }
+  .modal-btn.cancel  { background: transparent; border-color: var(--border2); color: var(--text-dim); }
+  .modal-btn.cancel:hover { border-color: var(--text-dim); color: var(--text); }
+
+  /* ── HINT ── */
+  #hint {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: var(--bg2); border: 1px solid var(--border);
+    color: var(--text-dim); font-size: 10px; padding: 5px 18px;
+    letter-spacing: 1px; pointer-events: none; z-index: 100; white-space: nowrap;
+    transition: all 0.2s;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span>ACCESO RESTRINGIDO</span>
+  <span style="margin:0 10px;color:var(--text-muted)">·</span>
+  <span>TODA ACTIVIDAD ESTÁ SIENDO MONITORIZADA</span>
+  <div class="right">ESTADO DEL SISTEMA: <span class="status-ok">SEGURO</span> &nbsp;|&nbsp; SESIÓN REGISTRADA <span class="blink">█</span></div>
+</div>
+
+<div id="toolbar">
+  <h1>TABLERO <span>DE INVESTIGACIÓN</span></h1>
+  <div class="sep"></div>
+
+  <button class="tool-btn" onclick="openNoteModal()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="13" y2="14"/></svg>
+    + Nota
+  </button>
+  <button class="tool-btn" onclick="triggerImageUpload()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+    + Imagen
+  </button>
+  <input type="file" id="img-upload" accept="image/*" style="display:none" onchange="addImage(event)">
+
+  <div class="sep"></div>
+
+  <span class="tc-label">HILO:</span>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <div class="tc-opt tc-red  active" onclick="setThreadColor('red',this)"   title="Rojo"></div>
+    <div class="tc-opt tc-cyan"        onclick="setThreadColor('cyan',this)"  title="Cian"></div>
+    <div class="tc-opt tc-green"       onclick="setThreadColor('green',this)" title="Verde"></div>
+  </div>
+
+  <div class="sep"></div>
+
+  <button class="tool-btn" id="thread-toggle" onclick="toggleThreadMode()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    Conectar
+  </button>
+  <button class="tool-btn danger" id="delete-thread-toggle" onclick="toggleDeleteThreadMode()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    Borrar hilo
+  </button>
+  <button class="tool-btn danger" onclick="clearThreads()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+    Limpiar hilos
+  </button>
+  <button class="tool-btn danger" onclick="clearBoard()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+    Limpiar todo
+  </button>
+
+  <div class="sep"></div>
+
+  <button class="tool-btn save-btn" onclick="exportBoard()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Guardar caso
+  </button>
+  <button class="tool-btn" onclick="triggerImport()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Cargar caso
+  </button>
+  <input type="file" id="import-upload" accept=".json" style="display:none" onchange="importBoard(event)">
+
+  <div id="mode-label">
+    <div id="mode-dot"></div>
+    MODO: <span id="mode-indicator">NORMAL</span>
+  </div>
+</div>
+
+<div id="board">
+  <svg id="thread-canvas"></svg>
+  <svg id="temp-line"></svg>
+</div>
+
+<div id="hint">ARRASTRAR para mover &nbsp;·&nbsp; Esquina inferior derecha para redimensionar &nbsp;·&nbsp; Clic en hilo para eliminar</div>
+
+<!-- MODAL -->
+<div id="modal-overlay">
+  <div id="modal">
+    <h2>// Nueva Nota</h2>
+    <textarea id="modal-text" placeholder="Introduce datos del caso..."></textarea>
+    <div class="pin-select">
+      <span class="label">CLASIFICACIÓN:</span>
+      <div class="pin-opt red  active" onclick="selectPin('red',this)"   title="Crítico"></div>
+      <div class="pin-opt blue"        onclick="selectPin('blue',this)"  title="Información"></div>
+      <div class="pin-opt green"       onclick="selectPin('green',this)" title="Verificado"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn cancel"  onclick="closeModal()">Cancelar</button>
+      <button class="modal-btn confirm" onclick="confirmNote()">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let cards = {}, threads = [], cardIdCounter = 0;
+let threadMode = false, deleteThreadMode = false, threadStart = null;
+let selectedPin = 'red', selectedThreadColor = 'red';
+let isDragging = false, dragCard = null, dragOffX = 0, dragOffY = 0;
+let isResizing = false, resizeCard = null, resizeStartX = 0, resizeStartY = 0, resizeStartW = 0, resizeStartH = 0;
+
+const THREAD_COLORS = { red: '#e05252', cyan: '#4fc3d4', green: '#3ddc84' };
+const PIN_LABELS    = { red: 'CRÍTICO', blue: 'INFO', green: 'VERIFICADO' };
+
+const board        = document.getElementById('board');
+const threadCanvas = document.getElementById('thread-canvas');
+const tempLine     = document.getElementById('temp-line');
+const hint         = document.getElementById('hint');
+
+// ── UTILS ──
+function getCardCenter(el) {
+  const r = el.getBoundingClientRect(), br = board.getBoundingClientRect();
+  return { x: r.left - br.left + r.width/2, y: r.top - br.top + r.height/2 };
+}
+
+function setHint(msg) { hint.textContent = msg; }
+
+// ── THREADS ──
+function renderThreads() {
+  threadCanvas.innerHTML = '';
+  threads.forEach((t, i) => {
+    const a = document.getElementById(t.from), b = document.getElementById(t.to);
+    if (!a || !b) return;
+    const pa = getCardCenter(a), pb = getCardCenter(b);
+    const col = THREAD_COLORS[t.color] || '#e05252';
+
+    // Wider invisible hit area
+    const hitLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+    hitLine.setAttribute('x1',pa.x); hitLine.setAttribute('y1',pa.y);
+    hitLine.setAttribute('x2',pb.x); hitLine.setAttribute('y2',pb.y);
+    hitLine.setAttribute('stroke','transparent');
+    hitLine.setAttribute('stroke-width','10');
+    hitLine.style.cursor = deleteThreadMode ? 'crosshair' : 'pointer';
+    hitLine.title = 'Clic para borrar hilo';
+    hitLine.addEventListener('click', (e) => {
+      e.stopPropagation();
+      threads.splice(i, 1);
+      renderThreads();
+    });
+
+    const visLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+    visLine.setAttribute('x1',pa.x); visLine.setAttribute('y1',pa.y);
+    visLine.setAttribute('x2',pb.x); visLine.setAttribute('y2',pb.y);
+    visLine.setAttribute('stroke', col);
+    visLine.setAttribute('stroke-width','1.5');
+    visLine.setAttribute('opacity','0.7');
+    visLine.style.filter = `drop-shadow(0 0 3px ${col})`;
+    visLine.style.pointerEvents = 'none';
+
+    threadCanvas.appendChild(visLine);
+    threadCanvas.appendChild(hitLine);
+  });
+}
+
+function clearThreads() { threads=[]; renderThreads(); tempLine.innerHTML=''; }
+
+function setThreadColor(color, el) {
+  selectedThreadColor = color;
+  document.querySelectorAll('.tc-opt').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── CONNECT MODE ──
+function toggleThreadMode() {
+  if (deleteThreadMode) toggleDeleteThreadMode();
+  threadMode = !threadMode;
+  document.body.classList.toggle('thread-mode', threadMode);
+  const btn = document.getElementById('thread-toggle');
+  const dot = document.getElementById('mode-dot');
+  btn.classList.toggle('active-mode', threadMode);
+  dot.className = threadMode ? 'active' : '';
+  document.getElementById('mode-indicator').textContent = threadMode ? 'CONECTAR' : 'NORMAL';
+  threadStart = null; tempLine.innerHTML = '';
+  setHint(threadMode
+    ? 'CONECTAR: clic en tarjeta origen → clic en tarjeta destino · ESC para cancelar'
+    : 'ARRASTRAR para mover · Esquina inferior derecha para redimensionar · Clic en hilo para eliminar');
+}
+
+// ── DELETE THREAD MODE ──
+function toggleDeleteThreadMode() {
+  if (threadMode) toggleThreadMode();
+  deleteThreadMode = !deleteThreadMode;
+  document.body.classList.toggle('delete-thread-mode', deleteThreadMode);
+  const btn = document.getElementById('delete-thread-toggle');
+  const dot = document.getElementById('mode-dot');
+  btn.classList.toggle('active-mode', deleteThreadMode);
+  if (deleteThreadMode) {
+    dot.className = 'delete-active';
+    document.getElementById('mode-indicator').textContent = 'BORRAR HILO';
+    setHint('BORRAR HILO: clic sobre cualquier hilo para eliminarlo · ESC para salir');
+    // make canvas clickable
+    threadCanvas.style.pointerEvents = 'all';
+  } else {
+    dot.className = '';
+    document.getElementById('mode-indicator').textContent = 'NORMAL';
+    setHint('ARRASTRAR para mover · Esquina inferior derecha para redimensionar · Clic en hilo para eliminar');
+    threadCanvas.style.pointerEvents = 'none';
+  }
+  renderThreads();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (threadMode) toggleThreadMode();
+    if (deleteThreadMode) toggleDeleteThreadMode();
+  }
+});
+
+// ── DRAG ──
+function startDrag(e, card) {
+  if (threadMode || deleteThreadMode) return;
+  if (e.target.classList.contains('delete-btn')) return;
+  if (e.target.classList.contains('resize-handle')) return;
+  if (e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT') return;
+  e.preventDefault();
+  isDragging=true; dragCard=card;
+  const r=card.getBoundingClientRect(), br=board.getBoundingClientRect();
+  dragOffX=e.clientX-r.left; dragOffY=e.clientY-r.top;
+  card.style.zIndex=50;
+}
+
+document.addEventListener('mousemove', e => {
+  if (isDragging && dragCard) {
+    const br=board.getBoundingClientRect();
+    let x=e.clientX-br.left-dragOffX, y=e.clientY-br.top-dragOffY;
+    x=Math.max(0,Math.min(br.width-dragCard.offsetWidth,x));
+    y=Math.max(0,Math.min(br.height-dragCard.offsetHeight,y));
+    dragCard.style.left=x+'px'; dragCard.style.top=y+'px';
+    renderThreads();
+  }
+  if (isResizing && resizeCard) {
+    const dx = e.clientX - resizeStartX, dy = e.clientY - resizeStartY;
+    const newW = Math.max(160, resizeStartW + dx);
+    const newH = Math.max(100, resizeStartH + dy);
+    resizeCard.style.width  = newW + 'px';
+    resizeCard.style.height = newH + 'px';
+    // stretch textarea inside note-card
+    const ta = resizeCard.querySelector('.note-text');
+    if (ta) { ta.style.height = (newH - 44) + 'px'; }
+    renderThreads();
+  }
+});
+
+document.addEventListener('mouseup', () => {
+  if (dragCard) dragCard.style.zIndex = 10;
+  isDragging=false; dragCard=null;
+  isResizing=false; resizeCard=null;
+});
+
+// ── TEMP THREAD LINE ──
+board.addEventListener('mousemove', e => {
+  if (!threadMode||!threadStart) return;
+  const startEl=document.getElementById(threadStart); if(!startEl) return;
+  const pa=getCardCenter(startEl), br=board.getBoundingClientRect();
+  const mx=e.clientX-br.left, my=e.clientY-br.top;
+  const col=THREAD_COLORS[selectedThreadColor];
+  tempLine.innerHTML=`<line x1="${pa.x}" y1="${pa.y}" x2="${mx}" y2="${my}"
+    stroke="${col}" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.5"
+    style="filter:drop-shadow(0 0 3px ${col})"/>`;
+});
+
+// ── CARD BASE ──
+function createCardBase(x, y, pinColor) {
+  const id='card-'+(++cardIdCounter);
+  const el=document.createElement('div');
+  el.className='card'; el.id=id;
+  el.style.left=x+'px'; el.style.top=y+'px';
+
+  // Controls bar
+  const controls=document.createElement('div');
+  controls.className='card-controls';
+  controls.addEventListener('mousedown', e=>startDrag(e,el));
+
+  const del=document.createElement('button');
+  del.className='delete-btn'; del.textContent='[X]';
+  del.onclick=(e)=>{e.stopPropagation();removeCard(id);};
+  controls.appendChild(del);
+  el.appendChild(controls);
+
+  // Resize handle
+  const rh=document.createElement('div');
+  rh.className='resize-handle';
+  rh.addEventListener('mousedown', e => {
+    if (threadMode||deleteThreadMode) return;
+    e.preventDefault(); e.stopPropagation();
+    isResizing=true; resizeCard=el;
+    resizeStartX=e.clientX; resizeStartY=e.clientY;
+    resizeStartW=el.offsetWidth; resizeStartH=el.offsetHeight;
+    el.style.zIndex=50;
+  });
+  el.appendChild(rh);
+
+  // Anchor
+  const anchor=document.createElement('div');
+  anchor.className='anchor'; el.appendChild(anchor);
+
+  el.addEventListener('mousedown', e => {
+    if (e.target===el) startDrag(e,el);
+  });
+
+  el.addEventListener('click', e => {
+    if (!threadMode) return;
+    e.stopPropagation();
+    if (!threadStart) {
+      threadStart=id;
+      el.style.outline=`1px dashed ${THREAD_COLORS[selectedThreadColor]}`;
+      el.style.outlineOffset='2px';
+    } else if (threadStart!==id) {
+      threads.push({from:threadStart,to:id,color:selectedThreadColor});
+      const startEl=document.getElementById(threadStart);
+      if(startEl){startEl.style.outline='';startEl.style.outlineOffset='';}
+      el.style.outline=''; el.style.outlineOffset='';
+      threadStart=null; tempLine.innerHTML='';
+      renderThreads();
+    }
+  });
+
+  board.appendChild(el);
+  cards[id]={el};
+  return {id,el};
+}
+
+// ── NOTE ──
+let pendingNotePos=null;
+
+function openNoteModal() {
+  const br=board.getBoundingClientRect();
+  pendingNotePos={x:Math.random()*(br.width-240)+40,y:Math.random()*(br.height-200)+40};
+  document.getElementById('modal-text').value='';
+  document.getElementById('modal-overlay').classList.add('active');
+  setTimeout(()=>document.getElementById('modal-text').focus(),50);
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('active'); }
+function confirmNote() {
+  const text=document.getElementById('modal-text').value.trim(); if(!text) return;
+  addNote(text,pendingNotePos.x,pendingNotePos.y,selectedPin); closeModal();
+}
+document.getElementById('modal-text').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.ctrlKey) confirmNote();
+  if(e.key==='Escape') closeModal();
+});
+function selectPin(color,el) {
+  selectedPin=color;
+  document.querySelectorAll('.pin-opt').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function addNote(text,x,y,pinColor='red') {
+  const {id,el}=createCardBase(x,y,pinColor);
+  el.classList.add('note-card','pin-'+pinColor);
+  el.style.width='200px'; el.style.height='140px';
+
+  const tag=document.createElement('div');
+  tag.className='card-tag'; tag.textContent=PIN_LABELS[pinColor]||'NOTA';
+  el.appendChild(tag);
+
+  const ta=document.createElement('textarea');
+  ta.className='note-text'; ta.value=text;
+  ta.style.height='90px';
+  ta.addEventListener('mousedown',e=>e.stopPropagation());
+  el.appendChild(ta);
+}
+
+// ── IMAGE ──
+function triggerImageUpload() { document.getElementById('img-upload').click(); }
+function addImage(event) {
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    const br=board.getBoundingClientRect();
+    const x=Math.random()*(br.width-260)+40, y=Math.random()*(br.height-280)+40;
+    const {id,el}=createCardBase(x,y,'blue');
+    el.classList.add('image-card');
+    const tag=document.createElement('div');
+    tag.className='card-tag'; tag.textContent='FOTOGRAFÍA'; el.appendChild(tag);
+    const img=document.createElement('img'); img.src=e.target.result; el.appendChild(img);
+    const cap=document.createElement('input');
+    cap.className='img-caption'; cap.type='text'; cap.placeholder='descripción...';
+    cap.addEventListener('mousedown',ev=>ev.stopPropagation()); el.appendChild(cap);
+  };
+  reader.readAsDataURL(file); event.target.value='';
+}
+
+// ── REMOVE ──
+function removeCard(id) {
+  const el=document.getElementById(id); if(el) el.remove();
+  delete cards[id];
+  threads=threads.filter(t=>t.from!==id&&t.to!==id);
+  renderThreads();
+}
+
+// ── CLEAR ──
+function clearBoard() {
+  if(!confirm('¿Limpiar todo el tablero?')) return;
+  Object.keys(cards).forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});
+  cards={}; threads=[]; threadStart=null; tempLine.innerHTML=''; renderThreads();
+}
+
+// ── TOAST ──
+function showToast(msg, type='ok') {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div'); t.id='toast';
+    t.style.cssText=`position:fixed;bottom:50px;left:50%;transform:translateX(-50%) translateY(10px);
+      background:var(--bg2);border:1px solid var(--border2);color:var(--text);
+      font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;
+      padding:8px 22px;z-index:9999;opacity:0;transition:all 0.25s;pointer-events:none;white-space:nowrap;`;
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.borderColor = type==='ok' ? 'var(--cyan-dim)' : type==='err' ? 'var(--red)' : 'var(--yellow)';
+  t.style.color        = type==='ok' ? 'var(--cyan)'     : type==='err' ? 'var(--red)' : 'var(--yellow)';
+  t.style.opacity='1'; t.style.transform='translateX(-50%) translateY(0)';
+  clearTimeout(t._to);
+  t._to = setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(-50%) translateY(10px)'; }, 2800);
+}
+
+// ── EXPORT ──
+function exportBoard() {
+  const state = { version: 1, cards: [], threads };
+
+  Object.keys(cards).forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    const isNote  = el.classList.contains('note-card');
+    const isImage = el.classList.contains('image-card');
+    const pin = ['pin-red','pin-blue','pin-green'].find(c=>el.classList.contains(c))?.replace('pin-','') || 'red';
+
+    const entry = {
+      id, type: isNote ? 'note' : 'image',
+      x: parseInt(el.style.left), y: parseInt(el.style.top),
+      w: el.offsetWidth, h: el.offsetHeight,
+      pin
+    };
+
+    if (isNote) {
+      const ta = el.querySelector('.note-text');
+      entry.text = ta ? ta.value : '';
+    }
+    if (isImage) {
+      const img = el.querySelector('img');
+      const cap = el.querySelector('.img-caption');
+      entry.src     = img ? img.src : '';
+      entry.caption = cap ? cap.value : '';
+    }
+    state.cards.push(entry);
+  });
+
+  const json    = JSON.stringify(state, null, 2);
+  const blob    = new Blob([json], {type:'application/json'});
+  const url     = URL.createObjectURL(blob);
+  const a       = document.createElement('a');
+  const ts      = new Date().toISOString().slice(0,16).replace('T','_').replace(':','-');
+  a.href        = url;
+  a.download    = `caso_${ts}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('// CASO GUARDADO CORRECTAMENTE', 'ok');
+}
+
+// ── IMPORT ──
+function triggerImport() { document.getElementById('import-upload').click(); }
+
+function importBoard(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const state = JSON.parse(e.target.result);
+      if (!state.version || !state.cards) throw new Error('Formato inválido');
+
+      // Wipe current board
+      Object.keys(cards).forEach(id => { const el=document.getElementById(id); if(el) el.remove(); });
+      cards={}; threads=[]; cardIdCounter=0; tempLine.innerHTML='';
+
+      // Rebuild cards — we must restore IDs exactly
+      state.cards.forEach(c => {
+        // Temporarily bump counter so createCardBase won't collide
+        // We'll override the id after creation
+        const { id: newId, el } = createCardBase(c.x, c.y, c.pin || 'red');
+
+        // Rename element id to saved id
+        delete cards[newId];
+        el.id = c.id;
+        cards[c.id] = { el };
+
+        // Size
+        el.style.width  = c.w + 'px';
+        el.style.height = c.h + 'px';
+
+        if (c.type === 'note') {
+          el.classList.add('note-card', 'pin-' + (c.pin||'red'));
+          const tag = document.createElement('div');
+          tag.className = 'card-tag';
+          tag.textContent = PIN_LABELS[c.pin] || 'NOTA';
+          el.appendChild(tag);
+          const ta = document.createElement('textarea');
+          ta.className = 'note-text'; ta.value = c.text || '';
+          ta.style.height = (c.h - 44) + 'px';
+          ta.addEventListener('mousedown', ev => ev.stopPropagation());
+          el.appendChild(ta);
+        }
+
+        if (c.type === 'image') {
+          el.classList.add('image-card');
+          const tag = document.createElement('div');
+          tag.className = 'card-tag'; tag.textContent = 'EVIDENCIA'; el.appendChild(tag);
+          const img = document.createElement('img'); img.src = c.src; el.appendChild(img);
+          const cap = document.createElement('input');
+          cap.className = 'img-caption'; cap.type = 'text';
+          cap.value = c.caption || ''; cap.placeholder = 'descripción...';
+          cap.addEventListener('mousedown', ev => ev.stopPropagation());
+          el.appendChild(cap);
+        }
+      });
+
+      // Restore threads
+      threads = state.threads || [];
+      renderThreads();
+
+      // Fix cardIdCounter to avoid future collisions
+      const maxNum = state.cards.reduce((m, c) => {
+        const n = parseInt(c.id.replace('card-','')) || 0;
+        return Math.max(m, n);
+      }, 0);
+      cardIdCounter = maxNum;
+
+      showToast('// CASO CARGADO CORRECTAMENTE', 'ok');
+    } catch(err) {
+      showToast('// ERROR AL CARGAR: ' + err.message, 'err');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ── INIT ──
+window.addEventListener('load',()=>{
+  addNote('VÍCTIMA:\nDesconocida\nEncontrada en el puerto\n02:47 HRS', 100, 80, 'red');
+  addNote('Testigo #1 vio un vehículo negro\nmatrícula parcial: _XK-44_\nSalida: 02:30 HRS', 360, 120, 'blue');
+  addNote('¿Conexión con\nel Cartel del Este?', 620, 55, 'green');
+});
+</script>
+</body>
+</html>
